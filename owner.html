@@ -239,11 +239,44 @@ async function viewProfit(){
 
 /* ---------- Settings ---------- */
 const FIELDS=[['store_name_ar','اسم المتجر'],['phone','رقم الهاتف'],['whatsapp','رقم واتساب (بالصيغة الدولية، مثال 213555000000)'],['address','العنوان'],['opening_hours','ساعات العمل']];
+let EMPS=[];
 async function viewSettings(){
-  const {data,error}=await sb.from('store_settings').select('key,value');if(error) throw error;
-  const v={};data.forEach(r=>v[r.key]=r.value);
-  $('#main').innerHTML=`<div class="box"><h3>معلومات المتجر</h3>${FIELDS.map(([k,l])=>`<label class="note">${l}</label><input id="f_${k}" value="${esc(v[k]??'')}">`).join('')}
+  const [st,em]=await Promise.all([sb.from('store_settings').select('key,value'),
+    sb.from('profiles').select('id,full_name,email,phone,is_active').eq('role','employee').order('full_name')]);
+  if(st.error) throw st.error;
+  const v={};st.data.forEach(r=>v[r.key]=r.value);EMPS=em.data||[];
+  $('#main').innerHTML=`<div class="box"><h3>الموظفون</h3>
+    ${EMPS.map((e,i)=>`<div class="stat" style="margin-bottom:8px"><b>${esc(e.full_name||'بدون اسم')}</b> ${e.is_active?'':'<span style="color:#b3261e">(موقوف)</span>'}<small>${esc(e.email||'')} ${esc(e.phone||'')}</small>
+      <button class="chip" onclick="toggleEmp(${i})">${e.is_active?'إيقاف الحساب':'تفعيل الحساب'}</button>
+      <button class="chip" onclick="resetEmp(${i})">إرسال رابط كلمة المرور</button></div>`).join('')||'<p class="note">لا يوجد موظفون بعد.</p>'}
+    <h3 style="margin-top:12px">إضافة موظف جديد</h3>
+    <input id="en" placeholder="اسم الموظف"><input id="ee" type="email" placeholder="بريد الموظف الإلكتروني" autocomplete="off">
+    <input id="eph" type="tel" placeholder="الهاتف (اختياري)"><input id="ep" type="text" placeholder="كلمة مرور مؤقتة (8 أحرف فأكثر)" autocomplete="off">
+    <button class="btn" onclick="addEmp()">إنشاء حساب الموظف</button>
+    <p class="note">صلاحيات الموظف: البيع، ومبيعاته هو فقط، والمصاريف المسموحة، وإغلاق الصندوق. لا يرى الأرباح ولا التكاليف ولا الموردين.</p></div>
+  <div class="box"><h3>معلومات المتجر</h3>${FIELDS.map(([k,l])=>`<label class="note">${l}</label><input id="f_${k}" value="${esc(v[k]??'')}">`).join('')}
     <button class="btn" onclick="saveSet()">حفظ</button></div>`;
+}
+async function addEmp(){
+  const f={full_name:$('#en').value.trim(),email:$('#ee').value.trim(),password:$('#ep').value,phone:$('#eph').value.trim()||null};
+  if(!f.full_name||!f.email||f.password.length<8) return toast('أكمل الاسم والبريد وكلمة مرور من 8 أحرف');
+  const {data,error}=await sb.functions.invoke('create-employee',{body:f});
+  if(error||(data&&data.error)){
+    let m=(data&&data.error)||'';
+    try{if(!m&&error.context){const j=await error.context.json();m=j.error||''}}catch(_){}
+    if(/already|registered/i.test(m)) m='هذا البريد مستخدم من قبل';
+    else if(!m) m='تعذّر الإنشاء. تأكد من نشر الدالة في Supabase.';
+    return toast(m);
+  }
+  toast('تم إنشاء حساب الموظف. سلّمه البريد وكلمة المرور.');show('settings');
+}
+async function toggleEmp(i){
+  const e=EMPS[i];if(!confirm((e.is_active?'إيقاف':'تفعيل')+' حساب '+(e.full_name||'الموظف')+'؟')) return;
+  if(await run(async()=>{const {error}=await sb.from('profiles').update({is_active:!e.is_active}).eq('id',e.id);if(error) throw error},'تم التحديث')) show('settings');
+}
+async function resetEmp(i){
+  const {error}=await sb.auth.resetPasswordForEmail(EMPS[i].email,{redirectTo:location.origin+location.pathname.replace('owner.html','index.html')});
+  toast(error?'تعذّر الإرسال':'أُرسل رابط كلمة المرور إلى بريد الموظف');
 }
 async function saveSet(){
   const rows=FIELDS.map(([k])=>({key:k,value:$('#f_'+k).value.trim(),is_public:true,updated_by:ME.id}));
