@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#164B35">
+<title>لوحة المالك - عطارة أبو همام</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#164B35;--s:#D9C7A3;--bg:#F8F6F0;--w:#fff;--a:#C6A15B;--t:#1d2a24;--m:#6b756f}
+*{box-sizing:border-box;margin:0}
+body{font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:84px}
+header{background:var(--p);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--a)}
+header a,header button{color:#fff;background:none;border:1px solid var(--s);border-radius:10px;padding:8px 12px;font:inherit;text-decoration:none;margin-inline-start:6px}
+#main{padding:14px;max-width:800px;margin:auto}
+.box{background:var(--w);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0000000d}
+.box h3{margin-bottom:10px;color:var(--p)}
+input,select{width:100%;padding:12px;border:1px solid #ddd5c2;border-radius:12px;font:inherit;margin-bottom:8px;min-height:46px;background:#fff}
+.btn{background:var(--p);color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;width:100%;min-height:46px}
+.btn.gold{background:var(--a)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--w);border-radius:16px;padding:14px;border-inline-start:4px solid var(--a)}
+.stat small{color:var(--m)}.stat b{display:block;font-size:20px;color:var(--p);margin-top:4px}
+.chip{border:1px solid var(--s);background:var(--bg);border-radius:16px;padding:6px 12px;font:inherit;margin:3px}
+nav{position:fixed;bottom:0;inset-inline:0;background:#fff;display:flex;border-top:1px solid #e5dfcf;padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;background:none;border:0;padding:12px 4px;font:inherit;color:var(--m)}
+nav button.on{color:var(--p);font-weight:700;border-top:3px solid var(--a)}
+.note{color:var(--m);font-size:13px;margin:4px 0 10px}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--t);color:#fff;padding:10px 16px;border-radius:12px;z-index:20;display:none;max-width:90%}
+</style>
+</head>
+<body>
+<header><b>لوحة المالك</b><span><a href="index.html">المتجر</a><button id="out">خروج</button></span></header>
+<div id="main"><p class="note">جارٍ التحميل...</p></div>
+<nav>
+  <button data-v="home">📊 الرئيسية</button>
+  <button data-v="products">🌿 المنتجات</button>
+  <button data-v="buy">🚚 المشتريات</button>
+  <button data-v="settings">⚙️ الإعدادات</button>
+</nav>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=supabase.createClient('https://jplbukvijoapwqloeofz.supabase.co','sb_publishable_0zB9-BWfvJj4-0Q23FfA1w_WPjomhYv');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(Math.round(n*100)/100)+' دج';
+const U={g:'غرام',ml:'مل',piece:'قطعة'};
+let ME,CATS=[],METHODS=[],PRODS=[],SUP=[],CU=crypto.randomUUID(),tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3500)}
+const stock=p=>p.base_unit==='g'&&p.stock_qty>=1000?(p.stock_qty/1000)+' كغ':p.base_unit==='ml'&&p.stock_qty>=1000?(p.stock_qty/1000)+' لتر':p.stock_qty+' '+U[p.base_unit];
+
+async function init(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session) return location.href='index.html';
+  const {data:p}=await sb.from('profiles').select('role,is_active').eq('id',session.user.id).single();
+  if(!p||p.role!=='owner'||!p.is_active) return location.href='index.html';
+  ME=session.user;
+  const [c,m]=await Promise.all([sb.from('categories').select('id,name_ar').order('sort_order'),
+    sb.from('payment_methods').select('code,name_ar,kind').eq('is_active',true)]);
+  CATS=c.data||[];METHODS=m.data||[];
+  show('home');
+}
+async function show(v){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#main').innerHTML='<p class="note">جارٍ التحميل...</p>';
+  try{await ({home:viewHome,products:viewProducts,buy:viewBuy,settings:viewSettings})[v]()}
+  catch(e){$('#main').innerHTML='<p class="note">حدث خطأ: '+esc(e.message||e)+'</p>'}
+}
+async function run(fn,ok){try{await fn();toast(ok)}catch(e){toast(e.message||'تعذّر التنفيذ');return false}return true}
+
+/* ---------- Home ---------- */
+async function viewHome(){
+  const s=new Date();s.setHours(0,0,0,0);
+  const day=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'});
+  const [sa,pr,od,cs]=await Promise.all([
+    sb.from('sales').select('total,sale_items(sale_item_costs(cogs))').eq('status','completed').gte('created_at',s.toISOString()),
+    sb.from('products').select('name_ar,stock_qty,min_stock').eq('is_active',true),
+    sb.from('orders').select('id',{count:'exact',head:true}).eq('status','new'),
+    sb.from('cash_sessions').select('id,status,opening_balance').eq('business_date',day)]);
+  if(sa.error) throw sa.error;
+  let rev=0,cogs=0;
+  sa.data.forEach(x=>{rev+=+x.total;(x.sale_items||[]).forEach(i=>[].concat(i.sale_item_costs||[]).forEach(c=>cogs+=+c.cogs))});
+  const low=(pr.data||[]).filter(p=>+p.stock_qty<=+p.min_stock);
+  const sess=(cs.data||[])[0];
+  $('#main').innerHTML=`
+  <div class="box"><h3>الصندوق اليوم</h3>${sess?`<p>الحالة: ${sess.status==='open'?'مفتوح ✅':'مغلق'} — الرصيد الافتتاحي ${money(sess.opening_balance)}</p>`
+    :'<p class="note">لم يُفتح صندوق اليوم. يجب فتحه قبل أي بيع أو شراء نقدي.</p><button class="btn gold" onclick="openCash()">فتح الصندوق</button>'}</div>
+  <div class="stats">
+    <div class="stat"><small>مبيعات اليوم (الإيراد)</small><b>${money(rev)}</b></div>
+    <div class="stat"><small>الربح الإجمالي</small><b>${money(rev-cogs)}</b></div>
+    <div class="stat"><small>عدد العمليات</small><b>${sa.data.length}</b></div>
+    <div class="stat"><small>طلبات جديدة</small><b>${od.count??0}</b></div>
+  </div>
+  <p class="note">الإيراد ليس هو الربح، والربح ليس هو رصيد الصندوق. تقارير المصاريف والربح الصافي تأتي في مرحلة التقارير.</p>
+  <div class="box"><h3>مخزون منخفض (${low.length})</h3>${low.length?low.map(p=>`<span class="chip">${esc(p.name_ar)}</span>`).join(''):'<p class="note">لا يوجد.</p>'}</div>`;
+}
+async function openCash(){
+  const v=prompt('الرصيد الافتتاحي للصندوق (دج):','0');if(v===null) return;
+  if(await run(async()=>{const {error}=await sb.rpc('open_cash_session',{p_opening:+v||0});if(error) throw error},'تم فتح الصندوق')) show('home');
+}
+
+/* ---------- Products ---------- */
+async function viewProducts(){
+  const {data,error}=await sb.from('products').select('id,name_ar,base_unit,stock_qty,product_packages(id,label_ar,price)').order('name_ar');
+  if(error) throw error;PRODS=data;
+  $('#main').innerHTML=`
+  <div class="box"><h3>منتج جديد</h3>
+    <input id="pn" placeholder="اسم المنتج (مثال: كمون)">
+    <select id="pc">${CATS.map(c=>`<option value="${c.id}">${esc(c.name_ar)}</option>`).join('')}</select>
+    <select id="pu"><option value="g">يُباع بالوزن (الأساس غرام)</option><option value="ml">يُباع بالحجم (الأساس مل)</option><option value="piece">يُباع بالقطعة</option></select>
+    <button class="btn" onclick="addProd()">حفظ المنتج</button></div>
+  <div class="box"><h3>تعبئة جديدة وسعرها</h3>
+    <select id="kp">${PRODS.map(p=>`<option value="${p.id}">${esc(p.name_ar)} (${U[p.base_unit]})</option>`).join('')}</select>
+    <input id="kl" placeholder="اسم التعبئة (مثال: 100 غرام)">
+    <input id="kq" type="number" inputmode="decimal" placeholder="الكمية بالوحدة الأساسية (100 غرام = 100، 1 كغ = 1000)">
+    <input id="ks" type="number" inputmode="decimal" placeholder="سعر البيع (دج)">
+    <button class="btn" onclick="addPkg()">حفظ التعبئة</button></div>
+  ${PRODS.map(p=>`<div class="box"><b>${esc(p.name_ar)}</b> <small>— المخزون: ${stock(p)}</small><div>${
+    p.product_packages.map(k=>`<button class="chip" onclick="editPrice('${k.id}',${k.price})">${esc(k.label_ar)}: ${money(k.price)}</button>`).join('')||'<small class="note">لا توجد تعبئات بعد</small>'}</div></div>`).join('')}
+  <p class="note">اضغط على سعر تعبئة لتعديله. المخزون يزيد فقط عن طريق المشتريات.</p>`;
+}
+async function addProd(){
+  const n=$('#pn').value.trim();if(!n) return toast('اكتب اسم المنتج');
+  if(await run(async()=>{const {error}=await sb.from('products').insert({name_ar:n,category_id:$('#pc').value,base_unit:$('#pu').value,created_by:ME.id});if(error) throw error},'تم حفظ المنتج')) show('products');
+}
+async function addPkg(){
+  const l=$('#kl').value.trim(),q=+$('#kq').value,s=+$('#ks').value;
+  if(!$('#kp').value||!l||q<=0||s<=0) return toast('أكمل بيانات التعبئة');
+  if(await run(async()=>{const {error}=await sb.from('product_packages').insert({product_id:$('#kp').value,label_ar:l,base_qty:q,price:s});if(error) throw error},'تم حفظ التعبئة')) show('products');
+}
+async function editPrice(id,old){
+  const v=prompt('السعر الجديد (دج):',old);if(v===null||!(+v>=0)) return;
+  if(await run(async()=>{const {error}=await sb.from('product_packages').update({price:+v}).eq('id',id);if(error) throw error},'تم تعديل السعر')) show('products');
+}
+
+/* ---------- Purchases ---------- */
+async function viewBuy(){
+  const [s,p]=await Promise.all([sb.from('suppliers').select('id,name').order('name'),sb.from('products').select('id,name_ar,base_unit').order('name_ar')]);
+  SUP=s.data||[];PRODS=p.data||[];
+  $('#main').innerHTML=`
+  <div class="box"><h3>تسجيل شراء</h3>
+    <select id="bs">${SUP.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')||'<option value="">أضف مورّدًا أولًا</option>'}</select>
+    <button class="chip" onclick="addSup()">+ مورّد جديد</button>
+    <select id="bp" onchange="unitOpts()">${PRODS.map(x=>`<option value="${x.id}">${esc(x.name_ar)}</option>`).join('')}</select>
+    <input id="bq" type="number" inputmode="decimal" placeholder="الكمية المشتراة">
+    <select id="bu"></select>
+    <input id="bc" type="number" inputmode="decimal" placeholder="ثمن البضاعة الإجمالي (دج)">
+    <input id="bt" type="number" inputmode="decimal" placeholder="تكلفة النقل (اختياري)">
+    <input id="bd" type="number" inputmode="decimal" placeholder="المبلغ المدفوع الآن (0 = دين كامل)">
+    <select id="bm">${METHODS.map(m=>`<option value="${m.code}">${esc(m.name_ar)}</option>`).join('')}</select>
+    <button class="btn" onclick="buy()">حفظ الشراء</button>
+    <p class="note">المشتريات النقدية تحتاج صندوقًا مفتوحًا. ينتج عن الشراء تحديث المخزون ومتوسط التكلفة تلقائيًا.</p></div>`;
+  unitOpts();
+}
+function unitOpts(){
+  const p=PRODS.find(x=>x.id===$('#bp').value);
+  const m={g:[['كغ',1000],['غرام',1]],ml:[['لتر',1000],['مل',1]],piece:[['قطعة',1]]}[p?p.base_unit:'g'];
+  $('#bu').innerHTML=m.map(([n,f])=>`<option value="${f}">${n}</option>`).join('');
+}
+async function addSup(){
+  const n=prompt('اسم المورّد:');if(!n||!n.trim()) return;
+  const ph=prompt('رقم الهاتف (اختياري):')||null;
+  if(await run(async()=>{const {error}=await sb.from('suppliers').insert({name:n.trim(),phone:ph});if(error) throw error},'تمت إضافة المورّد')) show('buy');
+}
+async function buy(){
+  const q=+$('#bq').value*+$('#bu').value,c=+$('#bc').value;
+  if(!$('#bs').value||!$('#bp').value||q<=0||c<0||!$('#bc').value) return toast('أكمل بيانات الشراء');
+  const ok=await run(async()=>{
+    const {error}=await sb.rpc('receive_purchase',{p_client_uuid:CU,p_supplier:$('#bs').value,p_date:null,
+      p_transport:+$('#bt').value||0,p_extra:0,p_items:[{product_id:$('#bp').value,base_qty:q,line_cost:c}],
+      p_paid:+$('#bd').value||0,p_method:$('#bm').value});
+    if(error) throw error;
+  },'تم تسجيل الشراء وتحديث المخزون');
+  if(ok){CU=crypto.randomUUID();show('buy')}
+}
+
+/* ---------- Settings ---------- */
+const FIELDS=[['store_name_ar','اسم المتجر'],['phone','رقم الهاتف'],['whatsapp','رقم واتساب (بالصيغة الدولية، مثال 213555000000)'],['address','العنوان'],['opening_hours','ساعات العمل']];
+async function viewSettings(){
+  const {data,error}=await sb.from('store_settings').select('key,value');if(error) throw error;
+  const v={};data.forEach(r=>v[r.key]=r.value);
+  $('#main').innerHTML=`<div class="box"><h3>معلومات المتجر</h3>${FIELDS.map(([k,l])=>`<label class="note">${l}</label><input id="f_${k}" value="${esc(v[k]??'')}">`).join('')}
+    <button class="btn" onclick="saveSet()">حفظ</button></div>`;
+}
+async function saveSet(){
+  const rows=FIELDS.map(([k])=>({key:k,value:$('#f_'+k).value.trim(),is_public:true,updated_by:ME.id}));
+  await run(async()=>{const {error}=await sb.from('store_settings').upsert(rows);if(error) throw error},'تم الحفظ');
+}
+
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b) show(b.dataset.v)};
+$('#out').onclick=async()=>{await sb.auth.signOut();location.href='index.html'};
+init();
+</script>
+</body>
+</html>
