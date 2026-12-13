@@ -15,3 +15,20 @@ const IC={
 const svg=n=>`<svg viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
 const hc=(i,l,v)=>`<div class="hcard"><span class="ico">${svg(i)}</span><small>${l}</small><b>${v}</b></div>`;
 const tiles=a=>`<div class="tiles">${a.map(([v,l,i,c])=>`<button class="tile ${c}" onclick="show('${v}')"><span class="ic">${svg(i)}</span><b>${l}</b></button>`).join('')}</div>`;
+
+// In-app dialogs (replace the browser's prompt/confirm, which show the hosting site name)
+const _e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dlg(title,fields,okText,msg){
+  return new Promise(res=>{
+    const o=document.createElement('div');o.className='dlg';
+    o.innerHTML=`<div class="dbox"><h3>${_e(title)}</h3>${msg?`<p>${_e(msg)}</p>`:''}${fields.map(f=>`<label>${_e(f.label)}</label><input data-k="${f.id}" type="${f.type||'text'}" ${f.type==='number'?'inputmode="decimal"':''} value="${_e(f.value??'')}">`).join('')}
+      <div class="dbtn"><button class="btn gold" data-ok>${_e(okText||'حسنًا')}</button><button class="chip" data-no>إلغاء</button></div></div>`;
+    document.body.appendChild(o);
+    const close=v=>{o.remove();res(v)};
+    const done=()=>{const r={};o.querySelectorAll('input').forEach(i=>r[i.dataset.k]=i.value);close(r)};
+    o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-no]')) close(null);else if(e.target.closest('[data-ok]')) done()});
+    o.addEventListener('keydown',e=>{if(e.key==='Enter') done();if(e.key==='Escape') close(null)});
+    const f=o.querySelector('input');if(f) setTimeout(()=>{f.focus();f.select&&f.select()},50);
+  });
+}
+const ask=async(msg,ok)=>!!(await dlg('تأكيد',[],ok||'تأكيد',msg));
