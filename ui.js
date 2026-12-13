@@ -32,3 +32,21 @@ function dlg(title,fields,okText,msg){
   });
 }
 const ask=async(msg,ok)=>!!(await dlg('تأكيد',[],ok||'تأكيد',msg));
+
+// Product photos: shrink on the phone before upload (max 800px, JPEG) to save data and storage
+function shrink(file,max=800,q=.82){
+  return new Promise((res,rej)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{
+      const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      c.toBlob(b=>b?res(b):rej(new Error('تعذّرت معالجة الصورة')),'image/jpeg',q);
+    };
+    img.onerror=()=>rej(new Error('ملف الصورة غير صالح'));img.src=u;
+  });
+}
+const thumb=p=>{
+  const i=(p.product_images||[]).slice().sort((a,b)=>a.sort_order-b.sort_order)[0];
+  return i?`<img class="th" src="${_e(i.url)}" alt="" loading="lazy">`:`<span class="th thph">${svg('box')}</span>`;
+};
