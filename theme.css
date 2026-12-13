@@ -190,3 +190,11 @@ header a,header button{padding:6px 12px;min-height:36px}
 .hcard b{font-size:19px;align-self:start}
 .tile{min-height:112px;gap:10px}
 .tile .ic{width:54px;height:54px}
+
+/* ---------- stability fixes: no 3D perspective on layout containers, no overlap ---------- */
+.tiles,.hstats{perspective:none}
+.hcard,.tile{animation:none;transform:none}
+.tile:active{transform:scale(.97)}
+#main>*{position:relative}
+#main>.btn,#main>.alert{display:block;margin-bottom:14px;clear:both}
+.tiles{margin-top:0;isolation:isolate}
