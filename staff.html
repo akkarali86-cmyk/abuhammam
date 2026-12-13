@@ -39,27 +39,30 @@ nav button.on{color:var(--p);font-weight:700;border-top:3px solid var(--a)}
 #toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--t);color:#fff;padding:10px 16px;border-radius:12px;z-index:40;display:none;max-width:90%}
 @media print{body *{visibility:hidden}#rcpt,#rcpt *{visibility:visible}#rcpt{position:absolute;inset:0;background:#fff}.noprint{display:none!important}}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
-<body>
-<header><b id="who">نقطة البيع</b><span><button id="out">خروج</button></span></header>
+<body class="fx">
+<div class="bgfx" aria-hidden="true"><i class="p"></i><i class="d"></i><i class="e"></i><i class="s"></i></div>
+<header><span style="display:flex;align-items:center;gap:10px"><button id="back" style="display:none" onclick="show('home')"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><b id="ttl">نقطة البيع</b></span><span><button id="out">خروج</button></span></header>
 <div id="off">لا يوجد اتصال بالإنترنت — لن تُسجَّل أي عملية حتى يعود الاتصال</div>
 <div id="main"></div>
 <nav>
-  <button data-v="pos">🛒 بيع</button>
-  <button data-v="mine">🧾 مبيعاتي</button>
-  <button data-v="exp">💸 مصاريف</button>
-  <button data-v="cash">💰 الصندوق</button>
+  <button data-v="pos"><svg viewBox="0 0 24 24"><path d="M3 4h3l2 11h11l2-8H7"/></svg><span>بيع</span></button>
+  <button data-v="mine"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6"/></svg><span>مبيعاتي</span></button>
+  <button data-v="exp"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3z M3 7l3-3h12 M16 13h2"/></svg><span>مصاريف</span></button>
+  <button data-v="cash"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M12 10a2 2 0 100 4 2 2 0 000-4"/></svg><span>الصندوق</span></button>
 </nav>
 <div id="rcpt"><div class="paper" id="paper"></div></div>
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="ui.js"></script>
 <script>
 const sb=supabase.createClient('https://jplbukvijoapwqloeofz.supabase.co','sb_publishable_0zB9-BWfvJj4-0Q23FfA1w_WPjomhYv');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>(Math.round(n*100)/100)+' دج';
 const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'});
-let ME,ROLE,METHODS=[],PRODS=[],CART=[],DISC=0,PM='cash',CU=crypto.randomUUID(),CUX=crypto.randomUUID(),UNSURE=false,SESS=null,tt;
+let NAME='',ME,ROLE,METHODS=[],PRODS=[],CART=[],DISC=0,PM='cash',CU=crypto.randomUUID(),CUX=crypto.randomUUID(),UNSURE=false,SESS=null,tt;
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',4000)}
 const netErr=e=>!e||/fetch|network|failed to/i.test(e.message||'');
 
@@ -68,15 +71,25 @@ async function init(){
   if(!session) return location.href='index.html';
   const {data:p}=await sb.from('profiles').select('role,full_name,is_active').eq('id',session.user.id).single();
   if(!p||!p.is_active||!['employee','owner'].includes(p.role)) return location.href='index.html';
-  ME=session.user;ROLE=p.role;$('#who').textContent='نقطة البيع — '+(p.full_name||'');
+  ME=session.user;ROLE=p.role;NAME=p.full_name||'';
   const {data:m}=await sb.from('payment_methods').select('code,name_ar,kind').eq('is_active',true);
-  METHODS=m||[];show('pos');
+  METHODS=m||[];show('home');
 }
+const TTL={home:'نقطة البيع',pos:'بيع جديد',mine:'مبيعاتي',exp:'المصاريف',cash:'الصندوق'};
 async function show(v){
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#ttl').textContent=TTL[v];$('#back').style.display=v==='home'?'none':'flex';
   $('#main').innerHTML='<p class="note">جارٍ التحميل...</p>';
-  try{await ({pos:viewPos,mine:viewMine,exp:viewExp,cash:viewCash})[v]()}
+  try{await ({home:viewHome,pos:viewPos,mine:viewMine,exp:viewExp,cash:viewCash})[v]()}
   catch(e){$('#main').innerHTML='<p class="note">تعذّر التحميل: '+esc(e.message||'تحقق من الاتصال')+'</p>'}
+  scrollTo(0,0);
+}
+async function viewHome(){
+  const t0=new Date();t0.setHours(0,0,0,0);
+  const {data,error}=await sb.from('sales').select('total').eq('cashier_id',ME.id).eq('status','completed').gte('created_at',t0.toISOString());
+  if(error) throw error;
+  const t=data.reduce((a,x)=>a+ +x.total,0);
+  $('#main').innerHTML=`<p class="note" style="margin-bottom:12px">أهلًا ${esc(NAME)}</p><div class="hstats">${hc('receipt','مبيعاتي اليوم',money(t))}${hc('cart','عدد العمليات',data.length)}</div>
+  ${tiles([['pos','بيع جديد','cart','green'],['mine','مبيعاتي','receipt','green'],['exp','المصاريف','wallet','gold'],['cash','الصندوق','cash','gold']])}`;
 }
 
 /* ---------- POS ---------- */
