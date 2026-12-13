@@ -10,7 +10,8 @@ const IC={
  user:'M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 3.6-7 8-7s8 3 8 7',
  gear:'M4 7h16 M4 12h16 M4 17h16 M9 5v4 M15 10v4 M8 15v4',
  cart:'M3 4h3l2 11h11l2-8H7 M10 20h.01 M17 20h.01',
- down:'M3 7l6 6 4-4 8 8 M15 17h6v-6'
+ down:'M3 7l6 6 4-4 8 8 M15 17h6v-6',
+ clip:'M9 4h6v3H9z M6 6h12v15H6z M9 13l2 2 4-4'
 };
 const svg=n=>`<svg viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
 const hc=(i,l,v)=>`<div class="hcard"><span class="ico">${svg(i)}</span><small>${l}</small><b>${v}</b></div>`;
@@ -21,11 +22,11 @@ const _e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 function dlg(title,fields,okText,msg){
   return new Promise(res=>{
     const o=document.createElement('div');o.className='dlg';
-    o.innerHTML=`<div class="dbox"><h3>${_e(title)}</h3>${msg?`<p>${_e(msg)}</p>`:''}${fields.map(f=>`<label>${_e(f.label)}</label><input data-k="${f.id}" type="${f.type||'text'}" ${f.type==='number'?'inputmode="decimal"':''} value="${_e(f.value??'')}">`).join('')}
+    o.innerHTML=`<div class="dbox"><h3>${_e(title)}</h3>${msg?`<p>${_e(msg)}</p>`:''}${fields.map(f=>`<label>${_e(f.label)}</label>`+(f.type==='select'?`<select data-k="${f.id}">${f.options.map(([v,l])=>`<option value="${_e(v)}" ${v===f.value?'selected':''}>${_e(l)}</option>`).join('')}</select>`:`<input data-k="${f.id}" type="${f.type||'text'}" ${f.type==='number'?'inputmode="decimal"':''} value="${_e(f.value??'')}">`)).join('')}
       <div class="dbtn"><button class="btn gold" data-ok>${_e(okText||'حسنًا')}</button><button class="chip" data-no>إلغاء</button></div></div>`;
     document.body.appendChild(o);
     const close=v=>{o.remove();res(v)};
-    const done=()=>{const r={};o.querySelectorAll('input').forEach(i=>r[i.dataset.k]=i.value);close(r)};
+    const done=()=>{const r={};o.querySelectorAll('input,select').forEach(i=>r[i.dataset.k]=i.value);close(r)};
     o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-no]')) close(null);else if(e.target.closest('[data-ok]')) done()});
     o.addEventListener('keydown',e=>{if(e.key==='Enter') done();if(e.key==='Escape') close(null)});
     const f=o.querySelector('input');if(f) setTimeout(()=>{f.focus();f.select&&f.select()},50);
