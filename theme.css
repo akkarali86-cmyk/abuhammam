@@ -198,3 +198,8 @@ header a,header button{padding:6px 12px;min-height:36px}
 #main>*{position:relative}
 #main>.btn,#main>.alert{display:block;margin-bottom:14px;clear:both}
 .tiles{margin-top:0;isolation:isolate}
+
+/* ---------- notification bell ---------- */
+#bell{position:relative;padding:6px 10px;display:inline-flex;align-items:center;justify-content:center}
+#bell svg{width:20px;height:20px;stroke:#F5E9CB;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nb{position:absolute;top:-7px;left:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#C0392B;color:#fff;font:700 11px/18px Tajawal,sans-serif;font-style:normal;text-align:center;place-items:center}
