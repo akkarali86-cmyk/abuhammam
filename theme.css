@@ -162,3 +162,16 @@ body.fx{background-image:none}
 .thph svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .imgs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .th.sm{width:44px;height:44px;border-radius:10px}
+
+/* ---------- printable report ---------- */
+#rpt{position:fixed;inset:0;background:rgba(10,30,22,.6);z-index:55;display:none;overflow:auto;padding:12px}
+#rpt.open{display:block}
+.rsheet{background:#fff;max-width:760px;margin:0 auto;border-radius:12px;padding:20px;color:#1f2a24}
+.rsheet h2{font-family:Amiri,serif;color:#0F3A29;margin-bottom:4px}
+.rsheet h3{margin:16px 0 6px;color:#0F3A29;border-bottom:1px solid #E3D8BD;padding-bottom:4px}
+.rsheet table{width:100%;border-collapse:collapse;font-size:13px}
+.rsheet th,.rsheet td{border:1px solid #E3D8BD;padding:6px 8px;text-align:right}
+.rsheet th{background:#F3EBD6}
+.rsheet .sub{color:#7a7566;font-size:13px}
+.rbar{display:flex;gap:8px;margin-bottom:14px}.rbar .btn,.rbar .chip{flex:1;margin:0}
+@media print{body>*:not(#rpt){display:none!important}#rpt{position:static;background:#fff;padding:0;overflow:visible}.rsheet{max-width:none;border-radius:0;padding:0}.noprint{display:none!important}}
