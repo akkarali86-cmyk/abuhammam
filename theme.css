@@ -175,3 +175,18 @@ body.fx{background-image:none}
 .rsheet .sub{color:#7a7566;font-size:13px}
 .rbar{display:flex;gap:8px;margin-bottom:14px}.rbar .btn,.rbar .chip{flex:1;margin:0}
 @media print{body>*:not(#rpt){display:none!important}#rpt{position:static;background:#fff;padding:0;overflow:visible}.rsheet{max-width:none;border-radius:0;padding:0}.noprint{display:none!important}}
+
+/* ---------- compact top: slimmer header + horizontal stat cards (nothing hides under the header) ---------- */
+html{scroll-padding-top:76px}
+header{padding:10px 14px}
+header b{font-size:19px}
+header a,header button{padding:6px 12px;min-height:36px}
+#back{width:36px;height:36px}
+#main{padding-top:16px}
+.hstats{gap:10px}
+.hcard{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;row-gap:2px;padding:12px 14px;border-radius:16px}
+.hcard .ico{grid-row:1/3;width:32px;height:32px}
+.hcard small{margin:0;font-size:12.5px;align-self:end}
+.hcard b{font-size:19px;align-self:start}
+.tile{min-height:112px;gap:10px}
+.tile .ic{width:54px;height:54px}
