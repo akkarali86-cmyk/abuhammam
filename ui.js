@@ -11,7 +11,8 @@ const IC={
  gear:'M4 7h16 M4 12h16 M4 17h16 M9 5v4 M15 10v4 M8 15v4',
  cart:'M3 4h3l2 11h11l2-8H7 M10 20h.01 M17 20h.01',
  down:'M3 7l6 6 4-4 8 8 M15 17h6v-6',
- clip:'M9 4h6v3H9z M6 6h12v15H6z M9 13l2 2 4-4'
+ clip:'M9 4h6v3H9z M6 6h12v15H6z M9 13l2 2 4-4',
+ bell:'M6 9a6 6 0 1112 0c0 5 2 6 2 6H4s2-1 2-6 M10 19a2 2 0 004 0'
 };
 const svg=n=>`<svg viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
 const hc=(i,l,v)=>`<div class="hcard"><span class="ico">${svg(i)}</span><small>${l}</small><b>${v}</b></div>`;
