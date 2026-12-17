@@ -203,3 +203,23 @@ header a,header button{padding:6px 12px;min-height:36px}
 #bell{position:relative;padding:6px 10px;display:inline-flex;align-items:center;justify-content:center}
 #bell svg{width:20px;height:20px;stroke:#F5E9CB;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nb{position:absolute;top:-7px;left:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#C0392B;color:#fff;font:700 11px/18px Tajawal,sans-serif;font-style:normal;text-align:center;place-items:center}
+
+/* ---------- two-colour palette: green + gold only ---------- */
+.tile.ink{--tc:#1F6B47;--tb:#E3EEE6;--te:#BCD1C2;--tm:#BFD5C6}
+
+/* ---------- styled dropdown ---------- */
+.csel-native{position:absolute!important;opacity:0;pointer-events:none;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important}
+.csel{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin-bottom:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;text-align:right}
+.csel .cv{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csel svg{width:18px;height:18px;flex:none;stroke:var(--gold);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.csel:focus-visible{outline:2px solid rgba(184,147,74,.5);border-color:var(--gold)}
+.csel:disabled{opacity:.55}
+.cpick{z-index:80}
+.cpick .dbox{padding:8px;max-height:72vh;overflow:auto}
+.plist{display:flex;flex-direction:column}
+.popt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:15px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:16px;text-align:right}
+.popt:last-child{border-bottom:0}
+.popt svg{width:20px;height:20px;flex:none;stroke:var(--gold);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.popt.on{background:#F3EBD6;color:var(--green);font-weight:700;border-radius:10px}
+.popt.on svg{opacity:1}
+.popt:active{background:#EFE6CE}
