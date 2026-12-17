@@ -52,3 +52,33 @@ const thumb=p=>{
   const i=(p.product_images||[]).slice().sort((a,b)=>a.sort_order-b.sort_order)[0];
   return i?`<img class="th" src="${_e(i.url)}" alt="" loading="lazy">`:`<span class="th thph">${svg('box')}</span>`;
 };
+
+// ---------- Styled dropdowns: replaces the phone's grey native list with an in-app picker ----------
+(function(){
+  const lab=s=>{const o=s.options[s.selectedIndex];return o?o.text:''};
+  function open(sel,upd){
+    const o=document.createElement('div');o.className='dlg cpick';
+    o.innerHTML=`<div class="dbox"><div class="plist">${[...sel.options].map((x,i)=>`<button type="button" class="popt${i===sel.selectedIndex?' on':''}" data-i="${i}"><span>${_e(x.text)}</span><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></button>`).join('')}</div></div>`;
+    document.body.appendChild(o);
+    const on=o.querySelector('.on');if(on) on.scrollIntoView({block:'center'});
+    o.addEventListener('click',e=>{
+      const b=e.target.closest('.popt');
+      if(b){sel.selectedIndex=+b.dataset.i;sel.dispatchEvent(new Event('change',{bubbles:true}));upd()}
+      if(b||e.target===o) o.remove();
+    });
+  }
+  function enhance(sel){
+    if(sel.dataset.cs) return;sel.dataset.cs='1';
+    const b=document.createElement('button');b.type='button';b.className='csel';
+    b.innerHTML='<span class="cv"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+    sel.parentNode.insertBefore(b,sel);sel.classList.add('csel-native');
+    const upd=()=>{b.querySelector('.cv').textContent=lab(sel)||'—';b.disabled=sel.disabled};
+    upd();
+    new MutationObserver(upd).observe(sel,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+    sel.addEventListener('change',upd);
+    b.addEventListener('click',()=>{if(sel.options.length>1||(sel.options.length===1&&!sel.disabled)) open(sel,upd)});
+  }
+  const run=()=>document.querySelectorAll('select:not([data-cs])').forEach(enhance);
+  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run);else run();
+})();
