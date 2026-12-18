@@ -82,3 +82,24 @@ const thumb=p=>{
   new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run);else run();
 })();
+
+// ---------- Change my own password (owner or employee) ----------
+async function changePassword(){
+  const r=await dlg('تغيير كلمة المرور',[
+    {id:'o',label:'كلمة المرور الحالية',type:'password'},
+    {id:'n',label:'كلمة المرور الجديدة (8 أحرف فأكثر)',type:'password'},
+    {id:'c',label:'أعد كتابة الجديدة',type:'password'}],'حفظ','اختر كلمة قوية لا تستعملها في أي موقع آخر.');
+  if(!r) return;
+  if(!r.o) return toast('اكتب كلمة المرور الحالية');
+  if(r.n.length<8) return toast('كلمة المرور الجديدة قصيرة (8 أحرف على الأقل)');
+  if(r.n!==r.c) return toast('الكلمتان الجديدتان غير متطابقتين');
+  if(r.n===r.o) return toast('اختر كلمة مختلفة عن الحالية');
+  try{
+    const {data:{user}}=await sb.auth.getUser();
+    const chk=await sb.auth.signInWithPassword({email:user.email,password:r.o});
+    if(chk.error) return toast('كلمة المرور الحالية غير صحيحة');
+    const up=await sb.auth.updateUser({password:r.n});
+    if(up.error) return toast('تعذّر التغيير: '+up.error.message);
+    toast('تم تغيير كلمة المرور. استعملها في دخولك القادم.');
+  }catch(e){toast('تعذّر الاتصال. أعد المحاولة.')}
+}
