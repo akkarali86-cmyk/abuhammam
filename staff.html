@@ -89,7 +89,8 @@ async function viewHome(){
   if(error) throw error;
   const t=data.reduce((a,x)=>a+ +x.total,0);
   $('#main').innerHTML=`<p class="note" style="margin-bottom:12px">أهلًا ${esc(NAME)}</p><div class="hstats">${hc('receipt','مبيعاتي اليوم',money(t))}${hc('cart','عدد العمليات',data.length)}</div>
-  ${tiles([['pos','بيع جديد','cart','green'],['mine','مبيعاتي','receipt','green'],['exp','المصاريف','wallet','gold'],['cash','الصندوق','cash','gold']])}`;
+  ${tiles([['pos','بيع جديد','cart','green'],['mine','مبيعاتي','receipt','green'],['exp','المصاريف','wallet','gold'],['cash','الصندوق','cash','gold']])}
+  <button class="btn" style="margin-top:16px" onclick="changePassword()">تغيير كلمة المرور</button>`;
 }
 
 /* ---------- POS ---------- */
